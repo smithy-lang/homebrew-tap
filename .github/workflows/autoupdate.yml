@@ -81,8 +81,12 @@ jobs:
           git switch -c "$branch"
           git add bottle-configs/smithy-cli.json
           git commit -m "$title"
-          git push origin "$branch"
-          pr_url=$(gh pr create --base main --head "$branch" --title "$title" --body "Upgrades smithy-cli to $version.")
+          git push --force origin "$branch"
+          # Reuse the open PR from an earlier run for this version, if there is one.
+          pr_url=$(gh pr list --head "$branch" --state open --json url --jq '.[0].url // empty')
+          if [[ -z $pr_url ]]; then
+            pr_url=$(gh pr create --base main --head "$branch" --title "$title" --body "Upgrades smithy-cli to $version.")
+          fi
           # Queues the PR to merge once all required status checks pass.
           gh pr merge --auto --squash "$pr_url"
         env:
