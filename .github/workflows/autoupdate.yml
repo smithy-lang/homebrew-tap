@@ -71,10 +71,20 @@ jobs:
 
           # Show the change in the job log.
           git diff
-      - name: Push updates
+      - name: Open pull request
         run: |
+          set -euo pipefail
+          branch="automation/smithy-cli-$version"
+          title="chore: upgrade smithy-cli to $version"
           git config user.name 'smithy-automation'
           git config user.email 'github-smithy-automation@amazon.com'
+          git switch -c "$branch"
           git add bottle-configs/smithy-cli.json
-          git commit -m "chore: upgrade smithy-cli to $version"
-          git push
+          git commit -m "$title"
+          git push origin "$branch"
+          pr_url=$(gh pr create --base main --head "$branch" --title "$title" --body "Upgrades smithy-cli to $version.")
+          # Queues the PR to merge once all required status checks pass.
+          gh pr merge --auto --squash "$pr_url"
+        env:
+          # A PAT rather than GITHUB_TOKEN, since PRs opened with GITHUB_TOKEN don't trigger CI.
+          GH_TOKEN: ${{ secrets.PR_TOKEN }}
